@@ -1,0 +1,87 @@
+{
+  "entities": {
+    "category": {
+      "title": "Category",
+      "description": "Category for filtering announcements",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "name"]
+    },
+    "announcement": {
+      "title": "Announcement",
+      "description": "An announcement item which can be a poster, notice, video, or audio clip",
+      "type": "object",
+      "properties": {
+        "categoryId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["poster", "notice", "video", "voice"]
+        },
+        "content": {
+          "type": "string"
+        },
+        "mediaUrl": {
+          "type": "string"
+        },
+        "likes": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["categoryId", "title", "type", "createdAt"]
+    },
+    "comment": {
+      "title": "Comment",
+      "description": "A user-submitted comment on an announcement",
+      "type": "object",
+      "properties": {
+        "postId": {
+          "type": "string"
+        },
+        "authorName": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["postId", "authorName", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "categories": {
+      "schema": "category",
+      "description": "Public list of announcement categories created by admin"
+    },
+    "announcements": {
+      "schema": "announcement",
+      "description": "The announcements and media items uploaded by admin"
+    },
+    "comments": {
+      "schema": "comment",
+      "description": "Comments left on announcements by community viewers"
+    }
+  }
+}

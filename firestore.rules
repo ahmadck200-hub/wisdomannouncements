@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net (First Rule)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'ahmadck200@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Helper for category validation
+    function isValidCategory(data) {
+      return data.keys().hasAll(['id', 'name', 'icon']) 
+        && data.keys().size() == 3
+        && data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() <= 128
+        && data.icon is string && data.icon.size() <= 64;
+    }
+
+    // Helper for announcement validation
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['categoryId', 'title', 'type', 'content', 'mediaUrl', 'likes', 'createdAt'])
+        && data.keys().size() == 7
+        && data.categoryId is string && data.categoryId.size() <= 128
+        && data.title is string && data.title.size() <= 512
+        && data.type is string && data.type in ['poster', 'notice', 'video', 'voice']
+        && data.content is string && data.content.size() <= 50000
+        && data.mediaUrl is string && data.mediaUrl.size() <= 2048
+        && data.likes is int && data.likes >= 0;
+    }
+
+    // Helper for comment validation
+    function isValidComment(data) {
+      return data.keys().hasAll(['postId', 'authorName', 'text', 'createdAt'])
+        && data.keys().size() == 4
+        && data.postId is string && data.postId.size() <= 128
+        && data.authorName is string && data.authorName.size() <= 128
+        && data.text is string && data.text.size() <= 4096;
+    }
+
+    // CATEGORIES COLLECTION
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidCategory(request.resource.data) && isValidId(categoryId);
+      allow update: if isAdmin() && isValidCategory(request.resource.data) && isValidId(categoryId);
+      allow delete: if isAdmin();
+    }
+
+    // ANNOUNCEMENTS COLLECTION
+    match /announcements/{announcementId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidAnnouncement(request.resource.data) && isValidId(announcementId) && request.resource.data.createdAt is timestamp;
+      allow update: if (isAdmin() && isValidAnnouncement(request.resource.data) && isValidId(announcementId)) || 
+        (
+          // Allow anyone to update only likes count
+          isValidAnnouncement(request.resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']) &&
+          request.resource.data.likes == resource.data.likes + 1
+        );
+      allow delete: if isAdmin();
+    }
+
+    // COMMENTS COLLECTION
+    match /comments/{commentId} {
+      allow read: if true;
+      allow create: if isValidComment(request.resource.data) 
+        && isValidId(commentId)
+        && request.resource.data.createdAt is timestamp
+        && exists(/databases/$(database)/documents/announcements/$(request.resource.data.postId));
+      allow update: if isAdmin() && isValidComment(request.resource.data) && isValidId(commentId);
+      allow delete: if isAdmin();
+    }
+    
+    // ADMINS COLLECTION
+    match /admins/{userId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+  }
+}

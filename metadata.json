@@ -1,0 +1,6 @@
+{
+  "name": "Wisdom Announcements",
+  "description": "An Islamic announcement and media portal in Malayalam displaying posters, notices, videos, and voice messages for the community supporting full audio recording, category filtering, and instant comment exchanges.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
